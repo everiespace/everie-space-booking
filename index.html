@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Everie Space Rental Booking Availability</title>
+  <style>
+    :root {
+      --bg-page: #FAF7F2;
+      --bg-card: #FFFFFF;
+      --bg-header: #F3EFE8;
+      --bg-today: #F2F6FC;
+      --blue-primary: #2B4C7E;
+      --blue-dark: #1E365A;
+      --blue-soft: #DCE6F4;
+      --blue-soft-border: #8FAAD0;
+      --yellow-soft: #FEF9C3;
+      --yellow-border: #EAB308;
+      --yellow-text: #854D0E;
+      --selected-bg: #2B4C7E;
+      --selected-text: #FFFFFF;
+      --text-main: #243042;
+      --text-muted: #6E7A8A;
+      --border-line: #E6E1D8;
+      --hour-height: 46px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; max-width: 100vw; overflow-x: hidden;
+      background-color: var(--bg-page); color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+    }
+
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 10px 96px; }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .brand-title { font-size: 1.18rem; font-weight: 700; color: var(--blue-primary); line-height: 1.3; }
+
+    .legend-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--text-muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; }
+    .swatch-free { background: var(--bg-card); border: 1px solid #CFC9BE; }
+    .swatch-pending { background: var(--yellow-soft); border-left: 3px solid var(--yellow-border); border-top: 1px solid #FDE047; border-right: 1px solid #FDE047; border-bottom: 1px solid #FDE047; }
+    .swatch-booked { background: var(--blue-soft); border-left: 3px solid var(--blue-primary); }
+    .swatch-selected { background: var(--selected-bg); }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #8FAAD0; display: inline-block; }
+    .sync-dot.ready { background: #4A8B6E; }
+    .sync-dot.warn { background: #D97706; }
+
+    .hint-strip {
+      font-size: 0.78rem; color: var(--blue-primary); background: #EEF3FA;
+      border: 1px solid #D5E2F2; border-radius: 8px; padding: 7px 10px; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .terms-inline-link { color: var(--blue-primary); font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .terms-inline-link:hover { color: var(--blue-dark); }
+
+    .nav-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(43, 76, 126, 0.04);
+    }
+    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .btn-nav {
+      appearance: none; border: 1px solid var(--border-line); background: var(--bg-page);
+      color: var(--blue-primary); font-size: 0.8rem; font-weight: 600;
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-nav:active, .btn-nav:hover { background: var(--blue-primary); color: #FFF; border-color: var(--blue-primary); }
+    .week-label { font-size: 0.88rem; font-weight: 700; color: var(--text-main); text-align: right; }
+
+    .schedule-card {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border-line);
+      border-radius: 12px; overflow: hidden; box-shadow: 0 3px 12px rgba(43, 76, 126, 0.05); position: relative;
+    }
+    .days-header { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); background: var(--bg-header); border-bottom: 1px solid var(--border-line); }
+    .corner-cell { display: flex; align-items: center; justify-content: center; font-size: 0.66rem; color: var(--text-muted); border-right: 1px solid var(--border-line); padding: 6px 2px; }
+    .day-head { text-align: center; padding: 7px 1px; border-right: 1px solid var(--border-line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .day-head:last-child { border-right: none; }
+    .day-head.is-today { background: #E6EEF9; }
+    .day-name { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+    .day-head.is-today .day-name { color: var(--blue-primary); }
+    .day-num { font-size: 0.82rem; font-weight: 700; color: var(--text-main); line-height: 1.2; }
+    .day-head.is-today .day-num { background: var(--blue-primary); color: #FFF; padding: 1px 5px; border-radius: 10px; }
+
+    .allday-row { display: none; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--border-line); background: #FAF8F4; }
+    .allday-row.visible { display: grid; }
+    .allday-label { font-size: 0.64rem; color: var(--text-muted); display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border-line); padding: 4px 2px; }
+    .allday-cell { border-right: 1px solid var(--border-line); padding: 3px 2px; min-height: 24px; display: flex; align-items: center; justify-content: center; }
+    .allday-cell:last-child { border-right: none; }
+    .allday-badge { width: 100%; background: var(--blue-soft); border-left: 3px solid var(--blue-primary); color: var(--blue-primary); font-size: 0.62rem; font-weight: 700; text-align: center; padding: 2px 1px; border-radius: 3px; }
+    .allday-badge.pending { background: var(--yellow-soft); border-left-color: var(--yellow-border); color: var(--yellow-text); }
+
+    .grid-body { display: grid; grid-template-columns: 44px repeat(7, minmax(0, 1fr)); position: relative; min-height: 690px; }
+    .time-col { border-right: 1px solid var(--border-line); background: #FCFBF9; }
+    .time-slot-label { height: var(--hour-height); border-bottom: 1px solid var(--border-line); font-size: 0.66rem; color: var(--text-muted); display: flex; align-items: flex-start; justify-content: center; padding-top: 4px; font-variant-numeric: tabular-nums; }
+    .time-slot-label:last-child { border-bottom: none; }
+
+    .day-col { position: relative; border-right: 1px solid var(--border-line); }
+    .day-col:last-child { border-right: none; }
+    .day-col.is-today { background: var(--bg-today); }
+
+    .hour-cell { height: var(--hour-height); border-bottom: 1px solid var(--border-line); position: relative; cursor: pointer; transition: background 0.12s; }
+    .hour-cell:hover { background: rgba(43, 76, 126, 0.05); }
+    .hour-cell::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed rgba(210, 204, 194, 0.45); pointer-events: none; }
+    .hour-cell:last-child { border-bottom: none; }
+
+    .slot-block {
+      position: absolute; left: 2px; right: 2px; border-radius: 4px; padding: 2px 3px;
+      overflow: hidden; z-index: 3; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; text-align: center;
+      box-shadow: 0 1px 2px rgba(36, 48, 66, 0.08);
+    }
+    .slot-block.booked {
+      background-color: var(--blue-soft); color: var(--blue-primary);
+      border-left: 3px solid var(--blue-primary); border-top: 1px solid var(--blue-soft-border);
+      border-right: 1px solid var(--blue-soft-border); border-bottom: 1px solid var(--blue-soft-border);
+      cursor: not-allowed;
+    }
+    .slot-block.pending {
+      background-color: var(--yellow-soft); color: var(--yellow-text);
+      border-left: 3px solid var(--yellow-border); border-top: 1px solid #FDE047;
+      border-right: 1px solid #FDE047; border-bottom: 1px solid #FDE047;
+      cursor: not-allowed;
+    }
+    .slot-block.selected {
+      background-color: var(--selected-bg); color: var(--selected-text);
+      border: 1px solid var(--blue-dark); cursor: pointer; z-index: 4;
+    }
+    .slot-title { font-size: 0.66rem; font-weight: 700; line-height: 1.15; }
+    .slot-time { font-size: 0.58rem; font-weight: 600; opacity: 0.92; line-height: 1.15; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+    .loading-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--blue-soft), var(--blue-primary), var(--blue-soft));
+      background-size: 200% 100%; animation: loadingSlide 1.2s infinite linear; display: none; z-index: 10;
+    }
+    .loading-bar.active { display: block; }
+    @keyframes loadingSlide { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .status-banner {
+      display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; font-size: 0.8rem; line-height: 1.5;
+    }
+    .success-banner {
+      display: none; margin-top: 12px; padding: 14px 16px; border-radius: 10px;
+      background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; font-size: 0.86rem; line-height: 1.55;
+    }
+
+    .checkout-section {
+      display: none; margin-top: 18px; background: var(--bg-card);
+      border: 1px solid var(--border-line); border-radius: 12px;
+      padding: 16px 14px; box-shadow: 0 4px 16px rgba(43, 76, 126, 0.06);
+    }
+    .checkout-section.visible { display: block; }
+    .sec-title { font-size: 1.05rem; font-weight: 700; color: var(--blue-primary); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .btn-clear { background: none; border: none; color: #B91C1C; font-size: 0.78rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+    .selected-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .selected-item {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-page); border: 1px solid var(--border-line);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.85rem;
+    }
+    .selected-item-info { font-weight: 600; color: var(--text-main); }
+    .selected-item-hrs { font-size: 0.78rem; color: var(--blue-primary); font-weight: 700; margin-left: 6px; }
+    .btn-remove-slot {
+      border: none; background: #FEE2E2; color: #991B1B; font-size: 0.75rem;
+      font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+    }
+
+    .hours-summary {
+      background: #EEF3FA; border-radius: 8px; padding: 9px 12px;
+      font-size: 0.86rem; font-weight: 700; color: var(--blue-primary);
+      margin-bottom: 16px; display: flex; justify-content: space-between;
+    }
+
+    .sub-label { font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px; display: block; }
+    .pkg-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    .pkg-option {
+      display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px;
+      border: 1.5px solid var(--border-line); border-radius: 9px; background: #FCFBF9; cursor: pointer;
+    }
+    .pkg-option.active { border-color: var(--blue-primary); background: #F2F6FC; }
+    .pkg-option input[type="radio"] { margin-top: 3px; accent-color: var(--blue-primary); }
+    .pkg-name { font-size: 0.88rem; font-weight: 700; color: var(--text-main); }
+    .pkg-price-tag { font-size: 0.82rem; color: var(--blue-primary); font-weight: 700; }
+
+    .custom-price-wrap { display: none; margin-top: 8px; }
+    .custom-price-wrap.visible { display: block; }
+
+    .payment-box {
+      background: #FAF7F2; border-left: 4px solid var(--blue-primary);
+      border-radius: 6px; padding: 11px 12px; margin-bottom: 16px;
+    }
+    .payment-amount { font-size: 0.96rem; font-weight: 700; color: var(--blue-primary); margin-bottom: 4px; }
+    .payment-note { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+    .input-field {
+      width: 100%; padding: 10px 11px; border: 1px solid #CFC9BE; border-radius: 8px;
+      font-size: 0.9rem; background: #FFF; color: var(--text-main);
+    }
+    .input-field:focus { outline: none; border-color: var(--blue-primary); }
+
+    .terms-agree-box {
+      display: flex; align-items: flex-start; gap: 9px;
+      background: #F8FAFD; border: 1px solid #D5E2F2; border-radius: 9px;
+      padding: 11px 12px; margin: 14px 0; font-size: 0.85rem; line-height: 1.45;
+    }
+    .terms-agree-box input[type="checkbox"] {
+      width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0;
+      accent-color: var(--blue-primary); cursor: pointer;
+    }
+    .terms-agree-label { color: var(--text-main); cursor: pointer; user-select: none; }
+
+    .btn-submit {
+      width: 100%; padding: 13px; border: none; border-radius: 9px;
+      background: var(--blue-primary); color: #FFF; font-size: 0.96rem;
+      font-weight: 700; cursor: pointer; transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-submit:hover { background: var(--blue-dark); }
+    .btn-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .floating-bar {
+      position: fixed; left: 10px; right: 10px; bottom: 12px; max-width: 1100px;
+      margin: 0 auto; background: var(--blue-primary); color: #FFF;
+      border-radius: 12px; padding: 10px 14px; display: none;
+      align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 6px 20px rgba(30, 54, 90, 0.28); z-index: 30;
+    }
+    .floating-bar.visible { display: flex; }
+    .floating-info { font-size: 0.84rem; font-weight: 600; }
+    .btn-floating {
+      background: #FAF7F2; color: var(--blue-primary); border: none;
+      padding: 8px 13px; border-radius: 8px; font-size: 0.82rem;
+      font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(25, 35, 50, 0.48);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 380px; background: var(--bg-card);
+      border-radius: 14px; padding: 18px 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .modal-card.terms-card {
+      max-width: 580px; max-height: 85vh; display: flex; flex-direction: column;
+    }
+    .terms-scroll-body {
+      overflow-y: auto; padding-right: 4px; margin: 8px 0 4px;
+      font-size: 0.84rem; line-height: 1.6; color: var(--text-main);
+    }
+    .terms-scroll-body h3 { font-size: 0.95rem; color: var(--blue-primary); margin: 12px 0 6px; }
+    .terms-scroll-body h3:first-child { margin-top: 2px; }
+    .terms-scroll-body h4 { font-size: 0.86rem; color: var(--text-main); margin: 10px 0 4px; }
+    .terms-scroll-body ul, .terms-scroll-body ol { padding-left: 18px; margin-bottom: 8px; }
+    .terms-scroll-body li { margin-bottom: 4px; }
+
+    .modal-title { font-size: 1.05rem; font-weight: 700; color: var(--blue-primary); margin-bottom: 6px; }
+    .modal-sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px; line-height: 1.45; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-shrink: 0; }
+    .btn-secondary {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border-line);
+      background: var(--bg-page); color: var(--text-main); font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary {
+      padding: 9px 16px; border-radius: 8px; border: none;
+      background: var(--blue-primary); color: #FFF; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+    }
+    .time-select-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .select-box {
+      width: 100%; padding: 9px 10px; border: 1px solid #CFC9BE;
+      border-radius: 8px; font-size: 0.9rem; background: #FFF; color: var(--text-main);
+    }
+    .modal-err { color: #B91C1C; font-size: 0.78rem; margin-top: 6px; display: none; }
+    .duration-preview { font-size: 0.82rem; font-weight: 700; color: var(--blue-primary); background: #EEF3FA; padding: 7px 10px; border-radius: 7px; }
+
+    @media (min-width: 768px) {
+      :root { --hour-height: 50px; }
+      .container { padding: 20px 20px 100px; }
+      .brand-title { font-size: 1.48rem; }
+      .days-header, .allday-row, .grid-body { grid-template-columns: 64px repeat(7, minmax(0, 1fr)); }
+      .time-slot-label { font-size: 0.75rem; }
+      .day-name { font-size: 0.8rem; }
+      .day-num { font-size: 0.94rem; }
+      .slot-block { left: 4px; right: 4px; padding: 4px 5px; }
+      .slot-title { font-size: 0.75rem; }
+      .slot-time { font-size: 0.68rem; }
+      .pkg-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="top-bar">
+      <h1 class="brand-title">Everie Space Rental Booking Availability</h1>
+      <div class="legend-bar">
+        <span class="legend-item"><span class="swatch swatch-free"></span>可預約</span>
+        <span class="legend-item"><span class="swatch swatch-pending"></span>待確認</span>
+        <span class="legend-item"><span class="swatch swatch-booked"></span>已預約</span>
+        <span class="legend-item"><span class="swatch swatch-selected"></span>已選</span>
+        <span class="legend-item"><span id="syncDot" class="sync-dot"></span><span id="syncText">同步中</span></span>
+      </div>
+    </header>
+
+    <div class="hint-strip">
+      <span>點擊下方任何空白時段即可開始預約（支援每 15 分鐘一節，並可連續點選不同日子）。</span>
+      <a href="#terms" class="terms-inline-link" id="topTermsLink">查閱《場地租用條款與使用守則》</a>
+    </div>
+
+    <div class="nav-bar">
+      <div class="nav-group">
+        <button type="button" class="btn-nav" id="prevBtn">‹ 上一週</button>
+        <button type="button" class="btn-nav" id="todayBtn">本週</button>
+        <button type="button" class="btn-nav" id="nextBtn">下一週 ›</button>
+      </div>
+      <div class="week-label" id="weekLabel">載入中...</div>
+    </div>
+
+    <div class="schedule-card">
+      <div id="loadingBar" class="loading-bar"></div>
+      <div class="days-header" id="daysHeader"></div>
+      <div class="allday-row" id="alldayRow"></div>
+      <div class="grid-body" id="gridBody"></div>
+    </div>
+
+    <div id="statusBanner" class="status-banner"></div>
+    <div id="successBanner" class="success-banner"></div>
+
+    <section id="checkoutSection" class="checkout-section">
+      <div class="sec-title">
+        <span>您已選擇的預約時段</span>
+        <button type="button" class="btn-clear" id="clearAllBtn">清空重選</button>
+      </div>
+
+      <div id="selectedList" class="selected-list"></div>
+      <div class="hours-summary">
+        <span>已選時段總計</span>
+        <span id="totalHoursText">0 小時</span>
+      </div>
+
+      <label class="sub-label">選擇租用／套票方案</label>
+      <div class="pkg-grid" id="pkgGrid">
+        <label class="pkg-option active" data-pkg="single">
+          <input type="radio" name="pkgType" value="single" checked>
+          <div>
+            <div class="pkg-name">單次租用</div>
+            <div class="pkg-price-tag">HKD 180 / 小時</div>
+          </div>
+        </label>
+        <label class="pkg-option" data-pkg="pkg5">
+          <input type="radio" name="pkgType" value="pkg5">
+          <div>
+            <div class="pkg-name">5 小時套票</div>
+            <div class="pkg-price-tag">HKD 850</div>
+          </div>
+        </label>
+        <label class="pkg-option" data-pkg="pkg10">
+          <input type="radio" name="pkgType" value="pkg10">
+          <div>
+            <div class="pkg-name">10 小時套票</div>
+            <div class="pkg-price-tag">HKD 1,500</div>
+          </div>
+        </label>
+        <label class="pkg-option" data-pkg="custom">
+          <input type="radio" name="pkgType" value="custom">
+          <div style="width:100%;">
+            <div class="pkg-name">其他優惠／已購套票</div>
+            <div class="pkg-price-tag">自訂優惠套票總額</div>
+            <div id="customPriceWrap" class="custom-price-wrap">
+              <input type="number" id="customPriceInput" class="input-field" placeholder="輸入套票總額 HKD（如使用已購套票可留空）" min="0" step="1" style="margin-top:6px;padding:7px 9px;font-size:0.82rem;">
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <div class="payment-box">
+        <div class="payment-amount" id="paymentAmountText">應付金額：HKD 0</div>
+        <div class="payment-note" id="paymentNoteText"></div>
+      </div>
+
+      <label class="sub-label">聯絡資料（提交後系統將自動發送確認電郵及付款詳情至您的信箱）</label>
+      <div class="form-grid">
+        <input type="text" id="custName" class="input-field" placeholder="聯絡稱呼（必填，如：陳小姐）">
+        <input type="tel" id="custPhone" class="input-field" placeholder="聯絡電話 / WhatsApp（必填）">
+        <input type="email" id="custEmail" class="input-field" placeholder="聯絡電郵（必填，接收確認信）">
+      </div>
+      <div>
+        <input type="text" id="custRemark" class="input-field" placeholder="備註（選填，例如：使用已購入套票／活動用途）">
+      </div>
+
+      <div class="terms-agree-box">
+        <input type="checkbox" id="agreeTermsChk">
+        <label for="agreeTermsChk" class="terms-agree-label">
+          我已閱讀並同意 <a href="#terms" class="terms-inline-link" id="checkoutTermsLink">場地租用條款與使用守則</a>
+        </label>
+      </div>
+
+      <button type="button" class="btn-submit" id="submitBookingBtn">確認提交預約</button>
+    </section>
+  </div>
+
+  <div id="floatingBar" class="floating-bar">
+    <div class="floating-info" id="floatingInfo">已選 0 個時段（共 0 小時）</div>
+    <button type="button" class="btn-floating" id="goToCheckoutBtn">完成選擇 / 填寫預約 ›</button>
+  </div>
+
+  <div id="bookingModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div id="modalStepAsk">
+        <div class="modal-title">請問你要預約嗎？</div>
+        <div class="modal-sub" id="askDateDesc"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="askCancelBtn">取消</button>
+          <button type="button" class="btn-primary" id="askConfirmBtn">是，我要預約</button>
+        </div>
+      </div>
+
+      <div id="modalStepTime" style="display:none;">
+        <div class="modal-title">選擇預約時段</div>
+        <div class="modal-sub" id="timeModalDateLabel" style="margin-bottom:10px;"></div>
+        <div class="time-select-row">
+          <div>
+            <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:4px;">開始時間</label>
+            <select id="startTimeSelect" class="select-box"></select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:4px;">結束時間</label>
+            <select id="endTimeSelect" class="select-box"></select>
+          </div>
+        </div>
+        <div class="duration-preview" id="modalDurationPreview">時數：1 小時</div>
+        <div class="modal-err" id="modalErrText"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="timeCancelBtn">返回</button>
+          <button type="button" class="btn-primary" id="addSlotBtn">加入此時段</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="termsModal" class="modal-backdrop">
+    <div class="modal-card terms-card">
+      <div class="modal-title">場地租用條款與使用守則</div>
+      <div class="terms-scroll-body">
+        <h3>【場地租用條款及免責聲明】</h3>
+        <p style="margin-bottom:8px;">本場地租用條款之場地方為 Everie Space Limited（以下簡稱為 Everie Space）。</p>
+        <h4>1. 預約、付款與取消</h4>
+        <ul>
+          <li>所有預約一經確認及付款，恕不設退款（包括惡劣天氣或突發狀況）。</li>
+          <li>更改或取消檔期需於 48 小時前通知，超過 48 小時需收取 HKD $80 行政費。</li>
+          <li>如因不可抗力因素導致無法提供服務，Everie Space 會全額退回租金或免費更改至其他可行時間，但不承擔其他衍生賠償。</li>
+        </ul>
+        <h4>2. 免責聲明</h4>
+        <ul>
+          <li>在場內發生之任何意外受傷、財物遺失或損壞，Everie Space 恕未能負責及賠償。</li>
+          <li>如因租用人疏忽導致大廈設施受損或第三方索償，租用人需承擔所有法律及財務責任。</li>
+          <li>場地設備如遇突發故障，Everie Space 會盡快協助，但恕不因此退款。</li>
+        </ul>
+        <h4>3. 愛護場地與損壞賠償</h4>
+        <ul>
+          <li>如設備或裝修遭破壞污損，Everie Space 會按「重置物品原價 + 20% 行政費」收取賠償。</li>
+          <li>若離場時場地極度髒亂，需額外收取 HKD $500 至 $2,000 之深層清潔費。</li>
+        </ul>
+        <h3>【場地使用守則】</h3>
+        <ol>
+          <li><strong>嚴格守時：</strong>超時 15 分鐘當半小時計算，需補上差價。</li>
+          <li><strong>全面禁煙：</strong>室內 100% 禁煙。違者即時罰款 HKD $1,500 並需提早離場。</li>
+          <li><strong>嚴禁違法：</strong>嚴禁任何違法活動、攜帶危險物品或明火煮食。違者即時報警。</li>
+          <li><strong>控制音量：</strong>請避免滋擾鄰居，如接獲投訴由租用人自行負責。</li>
+          <li><strong>還原場地：</strong>離開前請將用品歸位、垃圾入桶、關閉電源並鎖好大門。</li>
+          <li>*如曾在場地進食，請把食物垃圾帶走於單位外棄置。</li>
+        </ol>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="termsCloseBtn">關閉</button>
+        <button type="button" class="btn-primary" id="termsAgreeModalBtn">我已閱讀並同意</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      var GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwwwFS-j3MmbISOhDyQE_Y2Kt3t30UPzWGGoECxaIRq4QjW_qmq3eJtLmpqm921K1II/exec';
+
+      var HK_OFFSET_MS = 8 * 3600 * 1000;
+      var DEFAULT_START_HOUR = 8;
+      var DEFAULT_END_HOUR = 23;
+      var DAY_NAMES = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+
+      var weekOffset = 0;
+      var weekCache = {};
+      var selectedSlots = [];
+      var activeModalDay = null;
+      var activeModalDefaultMin = 540;
+
+      function toHK(ms) { return new Date(ms + HK_OFFSET_MS); }
+      function fromHK(y, m, d, h, min) { return Date.UTC(y, m, d, h || 0, min || 0, 0, 0) - HK_OFFSET_MS; }
+      function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+      function formatYMD(hk) { return hk.getUTCFullYear() + '-' + pad2(hk.getUTCMonth() + 1) + '-' + pad2(hk.getUTCDate()); }
+      function minToHM(totalMin) {
+        if (totalMin >= 1440) return '24:00';
+        return pad2(Math.floor(totalMin / 60)) + ':' + pad2(totalMin % 60);
+      }
+      function formatHMFromMs(ms, dayEndMs) {
+        if (ms >= dayEndMs) return '24:00';
+        var hk = toHK(ms);
+        return pad2(hk.getUTCHours()) + ':' + pad2(hk.getUTCMinutes());
+      }
+      function escapeHtmlClient(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function getWeekDays(offset) {
+        var nowHK = toHK(Date.now());
+        var y = nowHK.getUTCFullYear(), m = nowHK.getUTCMonth(), d = nowHK.getUTCDate();
+        var dow = nowHK.getUTCDay();
+        var diffToMon = (dow === 0 ? -6 : 1 - dow) + (offset * 7);
+        var todayYMD = formatYMD(nowHK);
+        var days = [];
+        for (var i = 0; i < 7; i++) {
+          var sMs = fromHK(y, m, d + diffToMon + i, 0, 0);
+          var eMs = fromHK(y, m, d + diffToMon + i + 1, 0, 0);
+          var hk = toHK(sMs);
+          var ymd = formatYMD(hk);
+          days.push({
+            index: i, name: DAY_NAMES[i],
+            year: hk.getUTCFullYear(), month: hk.getUTCMonth() + 1, date: hk.getUTCDate(),
+            ymd: ymd, startMs: sMs, endMs: eMs, isToday: ymd === todayYMD
+          });
+        }
+        return days;
+      }
+
+      function getCurrentWeekBookings() {
+        var days = getWeekDays(weekOffset);
+        var payload = weekCache[days[0].ymd];
+        return (payload && Array.isArray(payload.bookings)) ? payload.bookings : [];
+      }
+
+      function hasConflict(dayObj, candidateStartMs, candidateEndMs) {
+        var bookings = getCurrentWeekBookings();
+        for (var i = 0; i < bookings.length; i++) {
+          var b = bookings[i];
+          if (b.isAllDay) {
+            if (dayObj.ymd >= b.startDateStr && dayObj.ymd < b.endDateStr) return true;
+          } else {
+            if (candidateStartMs < b.endMs && candidateEndMs > b.startMs) return true;
+          }
+        }
+        for (var j = 0; j < selectedSlots.length; j++) {
+          var s = selectedSlots[j];
+          if (candidateStartMs < s.endMs && candidateEndMs > s.startMs) return true;
+        }
+        return false;
+      }
+
+      function drawGrid(days, startHour, endHour) {
+        var f = days[0], l = days[6];
+        document.getElementById('weekLabel').textContent = (f.year === l.year)
+          ? (f.year + '年' + f.month + '月' + f.date + '日 – ' + l.month + '月' + l.date + '日')
+          : (f.year + '/' + f.month + '/' + f.date + ' – ' + l.year + '/' + l.month + '/' + l.date);
+
+        var hHtml = '<div class="corner-cell">時間</div>';
+        for (var i = 0; i < 7; i++) {
+          hHtml += '<div class="day-head' + (days[i].isToday ? ' is-today' : '') + '">' +
+            '<span class="day-name">' + days[i].name + '</span>' +
+            '<span class="day-num">' + days[i].month + '/' + days[i].date + '</span></div>';
+        }
+        document.getElementById('daysHeader').innerHTML = hHtml;
+
+        var tHtml = '<div class="time-col">';
+        for (var h = startHour; h < endHour; h++) {
+          tHtml += '<div class="time-slot-label">' + pad2(h) + ':00</div>';
+        }
+        tHtml += '</div>';
+
+        var cHtml = '';
+        for (var c = 0; c < 7; c++) {
+          cHtml += '<div class="day-col' + (days[c].isToday ? ' is-today' : '') + '" id="dayCol-' + c + '">';
+          for (var hr = startHour; hr < endHour; hr++) {
+            cHtml += '<div class="hour-cell" data-col="' + c + '" data-hour="' + hr + '"></div>';
+          }
+          cHtml += '</div>';
+        }
+        document.getElementById('gridBody').innerHTML = tHtml + cHtml;
+
+        var cells = document.querySelectorAll('.hour-cell');
+        for (var k = 0; k < cells.length; k++) {
+          cells[k].addEventListener('click', onHourCellClick);
+        }
+      }
+
+      function mergeSameStatusIntervals(list) {
+        if (!list.length) return [];
+        list.sort(function(a, b) { return a.startMs - b.startMs; });
+        var out = [{ startMs: list[0].startMs, endMs: list[0].endMs, status: list[0].status, isFullDayFill: list[0].isFullDayFill }];
+        for (var i = 1; i < list.length; i++) {
+          var p = out[out.length - 1], cur = list[i];
+          if (cur.startMs < p.endMs && cur.status === p.status) {
+            if (cur.endMs > p.endMs) p.endMs = cur.endMs;
+          } else {
+            out.push({ startMs: cur.startMs, endMs: cur.endMs, status: cur.status, isFullDayFill: cur.isFullDayFill });
+          }
+        }
+        return out;
+      }
+
+      function renderSchedule() {
+        var days = getWeekDays(weekOffset);
+        var payload = weekCache[days[0].ymd] || { ok: true, bookings: [] };
+        var list = payload.bookings || [];
+        var sHr = DEFAULT_START_HOUR, eHr = DEFAULT_END_HOUR;
+
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].isAllDay) continue;
+          for (var d = 0; d < 7; d++) {
+            var s = Math.max(list[i].startMs, days[d].startMs);
+            var e = Math.min(list[i].endMs, days[d].endMs);
+            if (e > s) {
+              sHr = Math.min(sHr, Math.floor((s - days[d].startMs) / 3600000));
+              eHr = Math.max(eHr, Math.ceil((e - days[d].startMs) / 3600000));
+            }
+          }
+        }
+        for (var sl = 0; sl < selectedSlots.length; sl++) {
+          for (var d2 = 0; d2 < 7; d2++) {
+            if (selectedSlots[sl].ymd === days[d2].ymd) {
+              sHr = Math.min(sHr, Math.floor(selectedSlots[sl].startMin / 60));
+              eHr = Math.max(eHr, Math.ceil(selectedSlots[sl].endMin / 60));
+            }
+          }
+        }
+
+        drawGrid(days, sHr, eHr);
+
+        var adStatus = [null, null, null, null, null, null, null];
+        var anyAd = false;
+        for (var a = 0; a < list.length; a++) {
+          if (list[a].isAllDay) {
+            for (var k = 0; k < 7; k++) {
+              if (days[k].ymd >= list[a].startDateStr && days[k].ymd < list[a].endDateStr) {
+                adStatus[k] = (adStatus[k] === 'booked') ? 'booked' : (list[a].status || 'booked');
+                anyAd = true;
+              }
+            }
+          }
+        }
+
+        var adRow = document.getElementById('alldayRow');
+        if (anyAd) {
+          var adH = '<div class="allday-label">全日</div>';
+          for (var x = 0; x < 7; x++) {
+            if (adStatus[x] === 'pending') {
+              adH += '<div class="allday-cell"><div class="allday-badge pending">全日待確認</div></div>';
+            } else if (adStatus[x] === 'booked') {
+              adH += '<div class="allday-cell"><div class="allday-badge">全日已預約</div></div>';
+            } else {
+              adH += '<div class="allday-cell"></div>';
+            }
+          }
+          adRow.innerHTML = adH;
+          adRow.classList.add('visible');
+        } else {
+          adRow.classList.remove('visible');
+          adRow.innerHTML = '';
+        }
+
+        var cell = document.querySelector('.hour-cell');
+        var hourPx = cell ? cell.getBoundingClientRect().height : 46;
+
+        for (var col = 0; col < 7; col++) {
+          var dayObj = days[col];
+          var colEl = document.getElementById('dayCol-' + col);
+          var bookedSegs = [];
+          var pendingSegs = [];
+
+          if (adStatus[col]) {
+            var targetArr = (adStatus[col] === 'pending') ? pendingSegs : bookedSegs;
+            targetArr.push({
+              startMs: dayObj.startMs + sHr * 3600000,
+              endMs: dayObj.startMs + eHr * 3600000,
+              status: adStatus[col],
+              isFullDayFill: true
+            });
+          } else {
+            for (var j = 0; j < list.length; j++) {
+              if (list[j].isAllDay) continue;
+              var cs = Math.max(list[j].startMs, dayObj.startMs);
+              var ce = Math.min(list[j].endMs, dayObj.endMs);
+              if (ce > cs) {
+                if (list[j].status === 'pending') {
+                  pendingSegs.push({ startMs: cs, endMs: ce, status: 'pending' });
+                } else {
+                  bookedSegs.push({ startMs: cs, endMs: ce, status: 'booked' });
+                }
+              }
+            }
+          }
+
+          var allCalendarSegs = mergeSameStatusIntervals(pendingSegs).concat(mergeSameStatusIntervals(bookedSegs));
+          for (var m = 0; m < allCalendarSegs.length; m++) {
+            appendBlock(colEl, dayObj, sHr, eHr, hourPx, allCalendarSegs[m]);
+          }
+
+          for (var u = 0; u < selectedSlots.length; u++) {
+            if (selectedSlots[u].ymd === dayObj.ymd) {
+              appendSelectedBlock(colEl, dayObj, sHr, eHr, hourPx, selectedSlots[u]);
+            }
+          }
+        }
+      }
+
+      function appendBlock(colEl, dayObj, sHr, eHr, hourPx, seg) {
+        var csHr = Math.max(sHr, (seg.startMs - dayObj.startMs) / 3600000);
+        var ceHr = Math.min(eHr, (seg.endMs - dayObj.startMs) / 3600000);
+        if (ceHr <= csHr) return;
+
+        var topPx = (csHr - sHr) * hourPx + 1;
+        var hPx = Math.max(16, (ceHr - csHr) * hourPx - 2);
+        var blk = document.createElement('div');
+        var isPending = (seg.status === 'pending');
+        blk.className = 'slot-block ' + (isPending ? 'pending' : 'booked');
+        blk.style.top = topPx + 'px';
+        blk.style.height = hPx + 'px';
+
+        var titleText = isPending ? '待確認' : '已預約';
+        var tLbl = seg.isFullDayFill ? '全日' : (formatHMFromMs(seg.startMs, dayObj.endMs) + '–' + formatHMFromMs(seg.endMs, dayObj.endMs));
+        blk.innerHTML = hPx < 28
+          ? '<div class="slot-title">' + titleText + '</div>'
+          : '<div class="slot-title">' + titleText + '</div><div class="slot-time">' + tLbl + '</div>';
+
+        blk.addEventListener('click', function(e) { e.stopPropagation(); });
+        colEl.appendChild(blk);
+      }
+
+      function appendSelectedBlock(colEl, dayObj, sHr, eHr, hourPx, sel) {
+        var csHr = Math.max(sHr, (sel.startMs - dayObj.startMs) / 3600000);
+        var ceHr = Math.min(eHr, (sel.endMs - dayObj.startMs) / 3600000);
+        if (ceHr <= csHr) return;
+
+        var topPx = (csHr - sHr) * hourPx + 1;
+        var hPx = Math.max(16, (ceHr - csHr) * hourPx - 2);
+        var blk = document.createElement('div');
+        blk.className = 'slot-block selected';
+        blk.style.top = topPx + 'px';
+        blk.style.height = hPx + 'px';
+
+        var tLbl = minToHM(sel.startMin) + '–' + minToHM(sel.endMin);
+        blk.innerHTML = hPx < 28
+          ? '<div class="slot-title">✓ 已選</div>'
+          : '<div class="slot-title">✓ 已選（點擊取消）</div><div class="slot-time">' + tLbl + '</div>';
+
+        blk.addEventListener('click', function(e) {
+          e.stopPropagation();
+          removeSelectedSlot(sel.id);
+        });
+        colEl.appendChild(blk);
+      }
+
+      function onHourCellClick(e) {
+        var colIdx = Number(e.currentTarget.getAttribute('data-col'));
+        var hr = Number(e.currentTarget.getAttribute('data-hour'));
+        var days = getWeekDays(weekOffset);
+        var dayObj = days[colIdx];
+
+        var chosenStartMin = -1;
+        for (var step = 0; step < 4; step++) {
+          var candMin = hr * 60 + step * 15;
+          var candStartMs = dayObj.startMs + candMin * 60000;
+          var candEndMs = candStartMs + 15 * 60000;
+          if (!hasConflict(dayObj, candStartMs, candEndMs)) {
+            chosenStartMin = candMin;
+            break;
+          }
+        }
+        if (chosenStartMin === -1) return;
+
+        activeModalDay = dayObj;
+        activeModalDefaultMin = chosenStartMin;
+
+        document.getElementById('askDateDesc').textContent =
+          dayObj.year + '年' + dayObj.month + '月' + dayObj.date + '日（' + dayObj.name + '） ' + minToHM(chosenStartMin) + ' 起';
+        document.getElementById('modalStepAsk').style.display = 'block';
+        document.getElementById('modalStepTime').style.display = 'none';
+        document.getElementById('bookingModal').classList.add('open');
+      }
+
+      function openTimeSelectorStep() {
+        var dayObj = activeModalDay;
+        document.getElementById('modalStepAsk').style.display = 'none';
+        document.getElementById('modalStepTime').style.display = 'block';
+        document.getElementById('timeModalDateLabel').textContent =
+          dayObj.year + '年' + dayObj.month + '月' + dayObj.date + '日（' + dayObj.name + '）';
+        document.getElementById('modalErrText').style.display = 'none';
+
+        var startSel = document.getElementById('startTimeSelect');
+        var sHtml = '';
+        for (var m = DEFAULT_START_HOUR * 60; m <= DEFAULT_END_HOUR * 60 - 15; m += 15) {
+          var sMs = dayObj.startMs + m * 60000;
+          var free15 = !hasConflict(dayObj, sMs, sMs + 15 * 60000);
+          if (free15) {
+            sHtml += '<option value="' + m + '"' + (m === activeModalDefaultMin ? ' selected' : '') + '>' + minToHM(m) + '</option>';
+          }
+        }
+        startSel.innerHTML = sHtml;
+        populateEndTimeOptions();
+      }
+
+      function populateEndTimeOptions() {
+        var dayObj = activeModalDay;
+        var startMin = Number(document.getElementById('startTimeSelect').value);
+        var endSel = document.getElementById('endTimeSelect');
+        var preferredEnd = startMin + 60;
+        var eHtml = '';
+        var lastValidEnd = startMin + 15;
+
+        for (var em = startMin + 15; em <= DEFAULT_END_HOUR * 60; em += 15) {
+          var sMs = dayObj.startMs + startMin * 60000;
+          var eMs = dayObj.startMs + em * 60000;
+          if (hasConflict(dayObj, sMs, eMs)) break;
+          lastValidEnd = em;
+          eHtml += '<option value="' + em + '">' + minToHM(em) + '</option>';
+        }
+        endSel.innerHTML = eHtml;
+        endSel.value = String(Math.min(preferredEnd, lastValidEnd));
+        updateModalDurationText();
+      }
+
+      function updateModalDurationText() {
+        var s = Number(document.getElementById('startTimeSelect').value);
+        var e = Number(document.getElementById('endTimeSelect').value);
+        var hrs = (e - s) / 60;
+        document.getElementById('modalDurationPreview').textContent = '已選時數：' + formatHoursNum(hrs) + ' 小時';
+      }
+
+      function formatHoursNum(h) {
+        return Number.isInteger(h) ? String(h) : h.toFixed(2).replace(/\.?0+$/, '');
+      }
+
+      function closeBookingModal() { document.getElementById('bookingModal').classList.remove('open'); }
+      function openTermsModal(e) { if (e) e.preventDefault(); document.getElementById('termsModal').classList.add('open'); }
+      function closeTermsModal() { document.getElementById('termsModal').classList.remove('open'); }
+      function updateSubmitButtonState() { document.getElementById('submitBookingBtn').disabled = !document.getElementById('agreeTermsChk').checked; }
+
+      function addSelectedSlot() {
+        var dayObj = activeModalDay;
+        var sMin = Number(document.getElementById('startTimeSelect').value);
+        var eMin = Number(document.getElementById('endTimeSelect').value);
+        var errEl = document.getElementById('modalErrText');
+
+        if (!dayObj || eMin <= sMin) {
+          errEl.textContent = '結束時間必須晚於開始時間。';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        var sMs = dayObj.startMs + sMin * 60000;
+        var eMs = dayObj.startMs + eMin * 60000;
+        if (hasConflict(dayObj, sMs, eMs)) {
+          errEl.textContent = '所選時段與其他預約重疊，請重新調整時間。';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        selectedSlots.push({
+          id: 'sel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          ymd: dayObj.ymd,
+          dateLabel: dayObj.year + '年' + dayObj.month + '月' + dayObj.date + '日（' + dayObj.name + '）',
+          startMin: sMin, endMin: eMin, startMs: sMs, endMs: eMs
+        });
+
+        selectedSlots.sort(function(a, b) { return a.startMs - b.startMs; });
+        document.getElementById('successBanner').style.display = 'none';
+        closeBookingModal();
+        renderSchedule();
+        updateCheckoutUI();
+      }
+
+      function removeSelectedSlot(id) {
+        selectedSlots = selectedSlots.filter(function(item) { return item.id !== id; });
+        renderSchedule();
+        updateCheckoutUI();
+      }
+
+      function getSelectedPackageType() {
+        var radios = document.querySelectorAll('input[name="pkgType"]');
+        for (var i = 0; i < radios.length; i++) {
+          if (radios[i].checked) return radios[i].value;
+        }
+        return 'single';
+      }
+
+      function updateCheckoutUI() {
+        var floatBar = document.getElementById('floatingBar');
+        var section = document.getElementById('checkoutSection');
+
+        if (selectedSlots.length === 0) {
+          floatBar.classList.remove('visible');
+          section.classList.remove('visible');
+          return;
+        }
+
+        floatBar.classList.add('visible');
+        section.classList.add('visible');
+
+        var totalMin = 0;
+        var listHtml = '';
+        for (var i = 0; i < selectedSlots.length; i++) {
+          var s = selectedSlots[i];
+          var durHrs = (s.endMin - s.startMin) / 60;
+          totalMin += (s.endMin - s.startMin);
+          listHtml += '<div class="selected-item">' +
+            '<div><span class="selected-item-info">' + s.dateLabel + ' ' + minToHM(s.startMin) + '–' + minToHM(s.endMin) + '</span>' +
+            '<span class="selected-item-hrs">(' + formatHoursNum(durHrs) + ' 小時)</span></div>' +
+            '<button type="button" class="btn-remove-slot" data-rm="' + s.id + '">移除</button>' +
+          '</div>';
+        }
+
+        document.getElementById('selectedList').innerHTML = listHtml;
+        var rmBtns = document.querySelectorAll('[data-rm]');
+        for (var b = 0; b < rmBtns.length; b++) {
+          rmBtns[b].addEventListener('click', function(e) { removeSelectedSlot(e.currentTarget.getAttribute('data-rm')); });
+        }
+
+        var totalHrs = totalMin / 60;
+        var hrsStr = formatHoursNum(totalHrs);
+        document.getElementById('totalHoursText').textContent = hrsStr + ' 小時（共 ' + selectedSlots.length + ' 節）';
+        document.getElementById('floatingInfo').textContent = '已選 ' + selectedSlots.length + ' 個時段（共 ' + hrsStr + ' 小時）';
+
+        updatePackagePricing(totalHrs);
+        updateSubmitButtonState();
+      }
+
+      function updatePackagePricing(totalHrs) {
+        var pkg = getSelectedPackageType();
+        var customWrap = document.getElementById('customPriceWrap');
+        var amtEl = document.getElementById('paymentAmountText');
+        var noteEl = document.getElementById('paymentNoteText');
+
+        var cards = document.querySelectorAll('.pkg-option');
+        for (var i = 0; i < cards.length; i++) {
+          cards[i].classList.toggle('active', cards[i].getAttribute('data-pkg') === pkg);
+        }
+
+        customWrap.classList.toggle('visible', pkg === 'custom');
+
+        if (pkg === 'single') {
+          var singleTotal = Math.round(totalHrs * 180);
+          amtEl.textContent = '應付金額：HKD ' + singleTotal.toLocaleString();
+          noteEl.textContent = '系統已按您所選的總租用時數（' + formatHoursNum(totalHrs) + ' 小時 × HKD 180）自動計算應付金額。如您欲使用已購入的套票扣減時數，請改選下方相應套票方案。';
+        } else if (pkg === 'pkg5') {
+          amtEl.textContent = '套票總額：HKD 850（5 小時套票）';
+          noteEl.textContent = '溫馨提示：新購套票請按所選套票總額（HKD 850）支付；如您是使用已購入的套票扣減是次預約時數，則無需理會此付款金額。';
+        } else if (pkg === 'pkg10') {
+          amtEl.textContent = '套票總額：HKD 1,500（10 小時套票）';
+          noteEl.textContent = '溫馨提示：新購套票請按所選套票總額（HKD 1,500）支付；如您是使用已購入的套票扣減是次預約時數，則無需理會此付款金額。';
+        } else {
+          var customVal = document.getElementById('customPriceInput').value.trim();
+          amtEl.textContent = customVal ? ('優惠套票總額：HKD ' + Number(customVal).toLocaleString()) : '優惠套票／使用已購套票';
+          noteEl.textContent = '溫馨提示：新購優惠套票請填寫套票總額並按該金額支付；如您是使用已購入的套票扣減是次時數，則留空及無需理會付款金額即可。';
+        }
+      }
+
+      function submitBooking() {
+        if (selectedSlots.length === 0) return;
+
+        var name = document.getElementById('custName').value.trim();
+        var phone = document.getElementById('custPhone').value.trim();
+        var email = document.getElementById('custEmail').value.trim();
+        var remark = document.getElementById('custRemark').value.trim();
+        var agreed = document.getElementById('agreeTermsChk').checked;
+
+        if (!name || !phone || !email) {
+          alert('請完整填寫您的聯絡稱呼、電話／WhatsApp 及電郵地址。');
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          alert('請輸入有效的電郵地址，以便接收預約確認信及付款資料。');
+          return;
+        }
+        if (!agreed) {
+          alert('請先閱讀並勾選「我已閱讀並同意場地租用條款與使用守則」方可提交申請。');
+          return;
+        }
+
+        var totalMin = 0;
+        var slotPayloads = [];
+        for (var i = 0; i < selectedSlots.length; i++) {
+          var s = selectedSlots[i];
+          totalMin += (s.endMin - s.startMin);
+          slotPayloads.push({
+            ymd: s.ymd, startMs: s.startMs, endMs: s.endMs,
+            label: s.dateLabel + ' ' + minToHM(s.startMin) + '–' + minToHM(s.endMin)
+          });
+        }
+        var totalHrs = Number((totalMin / 60).toFixed(2));
+        var pkg = getSelectedPackageType();
+        var pkgLabelMap = {
+          single: '單次租用 (HKD 180/小時)',
+          pkg5: '5小時套票 (HKD 850)',
+          pkg10: '10小時套票 (HKD 1,500)',
+          custom: '其他優惠／已購套票'
+        };
+
+        var payload = {
+          customerName: name, customerPhone: phone, customerEmail: email,
+          remark: remark, agreedTerms: agreed, packageType: pkg,
+          packageLabel: pkgLabelMap[pkg] || pkg,
+          paymentSummary: document.getElementById('paymentAmountText').textContent,
+          totalHours: totalHrs, slots: slotPayloads
+        };
+
+        var btn = document.getElementById('submitBookingBtn');
+        btn.disabled = true;
+        btn.textContent = '正在提交預約並寄送確認電郵...';
+
+        fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'submit', payload: payload })
+        })
+          .then(function(resp) { return resp.json(); })
+          .then(function(res) {
+            btn.textContent = '確認提交預約';
+            updateSubmitButtonState();
+            if (!res || res.ok === false) {
+              alert('提交失敗：' + (res && res.error ? res.error : '後端處理發生錯誤'));
+              return;
+            }
+            onBookingSubmittedSuccess(res, slotPayloads, email);
+          })
+          .catch(function(err) {
+            btn.textContent = '確認提交預約';
+            updateSubmitButtonState();
+            alert('連線失敗：' + (err && err.message ? err.message : '無法連接後端服務，請稍後再試'));
+          });
+      }
+
+      function onBookingSubmittedSuccess(res, fallbackSlots, email) {
+        var createdSlots = (res && res.created) ? res.created : fallbackSlots;
+        var days = getWeekDays(weekOffset);
+        var currentKey = days[0].ymd;
+        var currentCache = weekCache[currentKey] || { ok: true, bookings: [] };
+
+        weekCache = {};
+        for (var i = 0; i < createdSlots.length; i++) {
+          currentCache.bookings.push({
+            isAllDay: false, status: 'pending',
+            startMs: createdSlots[i].startMs, endMs: createdSlots[i].endMs
+          });
+        }
+        weekCache[currentKey] = currentCache;
+
+        selectedSlots = [];
+        document.getElementById('custRemark').value = '';
+        document.getElementById('agreeTermsChk').checked = false;
+        updateCheckoutUI();
+        renderSchedule();
+
+        var okBox = document.getElementById('successBanner');
+        var emailMsg = (res && res.emailSent === false)
+          ? '（註：確認電郵暫未能自動寄出，請截圖保留您的預約時段或直接聯絡 Instagram @everie.space。）'
+          : '預約確認電郵（附 FPS / 銀行轉帳付款詳情）已發送至 <strong>' + escapeHtmlClient(email) + '</strong>，請查收信箱（如未見可留意垃圾郵件夾）。';
+
+        okBox.innerHTML = '<strong>✓ 預約申請已提交！</strong><br>您所選的時段已在時間表上標示為淺黃色「<strong>待確認</strong>」。' + emailMsg;
+        okBox.style.display = 'block';
+        okBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function setStatus(state, msg) {
+        var dot = document.getElementById('syncDot'), txt = document.getElementById('syncText'), bar = document.getElementById('loadingBar');
+        if (state === 'loading') {
+          dot.className = 'sync-dot'; txt.textContent = '同步中'; bar.classList.add('active');
+        } else if (state === 'ready') {
+          dot.className = 'sync-dot ready'; txt.textContent = '已更新'; bar.classList.remove('active');
+        } else {
+          dot.className = 'sync-dot warn'; txt.textContent = '需檢查'; bar.classList.remove('active');
+          var b = document.getElementById('statusBanner');
+          b.innerHTML = '⚠️ ' + msg;
+          b.style.display = 'block';
+        }
+      }
+
+      function loadWeek(offset) {
+        var days = getWeekDays(offset);
+        var key = days[0].ymd;
+        renderSchedule();
+
+        if (weekCache[key]) {
+          setStatus('ready');
+          return;
+        }
+
+        if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.indexOf('http') !== 0) {
+          setStatus('error', '尚未在 index.html 填入有效的 Google Apps Script /exec 網址。');
+          return;
+        }
+
+        setStatus('loading');
+        var url = GAS_WEB_APP_URL + '?action=bookings&startMs=' + days[0].startMs + '&endMs=' + days[6].endMs;
+
+        fetch(url, { method: 'GET' })
+          .then(function(resp) { return resp.json(); })
+          .then(function(res) {
+            weekCache[key] = res || { ok: true, bookings: [] };
+            if (getWeekDays(weekOffset)[0].ymd === key) {
+              renderSchedule();
+              setStatus(res && res.ok === false ? 'error' : 'ready', res && res.error ? res.error : '無法讀取日曆資料');
+            }
+          })
+          .catch(function(err) {
+            setStatus('error', err && err.message ? err.message : '無法讀取日曆資料，請確認後端部署權限為「所有人」。');
+          });
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', function() { weekOffset -= 1; loadWeek(weekOffset); });
+      document.getElementById('todayBtn').addEventListener('click', function() { weekOffset = 0; loadWeek(0); });
+      document.getElementById('nextBtn').addEventListener('click', function() { weekOffset += 1; loadWeek(weekOffset); });
+
+      document.getElementById('askCancelBtn').addEventListener('click', closeBookingModal);
+      document.getElementById('askConfirmBtn').addEventListener('click', openTimeSelectorStep);
+      document.getElementById('timeCancelBtn').addEventListener('click', closeBookingModal);
+      document.getElementById('startTimeSelect').addEventListener('change', populateEndTimeOptions);
+      document.getElementById('endTimeSelect').addEventListener('change', updateModalDurationText);
+      document.getElementById('addSlotBtn').addEventListener('click', addSelectedSlot);
+      document.getElementById('bookingModal').addEventListener('click', function(e) {
+        if (e.target.id === 'bookingModal') closeBookingModal();
+      });
+
+      document.getElementById('topTermsLink').addEventListener('click', openTermsModal);
+      document.getElementById('checkoutTermsLink').addEventListener('click', openTermsModal);
+      document.getElementById('termsCloseBtn').addEventListener('click', closeTermsModal);
+      document.getElementById('termsAgreeModalBtn').addEventListener('click', function() {
+        document.getElementById('agreeTermsChk').checked = true;
+        updateSubmitButtonState();
+        closeTermsModal();
+      });
+      document.getElementById('termsModal').addEventListener('click', function(e) {
+        if (e.target.id === 'termsModal') closeTermsModal();
+      });
+      document.getElementById('agreeTermsChk').addEventListener('change', updateSubmitButtonState);
+
+      document.getElementById('clearAllBtn').addEventListener('click', function() {
+        selectedSlots = [];
+        renderSchedule();
+        updateCheckoutUI();
+      });
+
+      document.getElementById('goToCheckoutBtn').addEventListener('click', function() {
+        document.getElementById('checkoutSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      var pkgRadios = document.querySelectorAll('input[name="pkgType"]');
+      for (var r = 0; r < pkgRadios.length; r++) {
+        pkgRadios[r].addEventListener('change', updateCheckoutUI);
+      }
+      document.getElementById('customPriceInput').addEventListener('input', updateCheckoutUI);
+      document.getElementById('submitBookingBtn').addEventListener('click', submitBooking);
+
+      window.addEventListener('resize', function() { renderSchedule(); });
+
+      updateSubmitButtonState();
+      loadWeek(0);
+    })();
+  </script>
+</body>
+</html>
